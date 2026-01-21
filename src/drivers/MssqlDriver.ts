@@ -516,25 +516,31 @@ export default class MssqlDriver extends AbstractDriver {
 
     public async CreateDB(dbName: string) {
         const request = new this.MSSQL.Request(this.Connection);
-        await request.query(`CREATE DATABASE "${dbName}"; `);
+        await request.query(`CREATE DATABASE ${MssqlDriver.escapeIdentifier(dbName)}; `);
     }
 
     public async UseDB(dbName: string) {
         const request = new this.MSSQL.Request(this.Connection);
-        await request.query(`USE "${dbName}"; `);
+        await request.query(`USE ${MssqlDriver.escapeIdentifier(dbName)}; `);
     }
 
     public async DropDB(dbName: string) {
         const request = new this.MSSQL.Request(this.Connection);
-        await request.query(`DROP DATABASE "${dbName}"; `);
+        await request.query(`DROP DATABASE ${MssqlDriver.escapeIdentifier(dbName)}; `);
     }
 
     public async CheckIfDBExists(dbName: string): Promise<boolean> {
         const request = new this.MSSQL.Request(this.Connection);
         const resp = await request.query(
-            `SELECT name FROM master.sys.databases WHERE name = N'${dbName}' `
+            `SELECT name FROM master.sys.databases WHERE name = ${MssqlDriver.escapeIdentifier(dbName)} `
         );
         return resp.recordset.length > 0;
+    }
+
+    private static escapeIdentifier(identifier: string): string {
+        // Escape MSSQL identifiers by wrapping in square brackets
+        // and escaping any closing brackets by doubling them
+        return `[${identifier.replace(/]/g, ']]')}]`;
     }
 
     private static ReturnDefaultValueFunction(
