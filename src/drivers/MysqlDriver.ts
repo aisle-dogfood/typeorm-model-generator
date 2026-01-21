@@ -477,7 +477,7 @@ export default class MysqlDriver extends AbstractDriver {
                 password: connectionOptons.password,
                 port: connectionOptons.port,
                 ssl: {
-                    rejectUnauthorized: false,
+                    rejectUnauthorized: true,
                 },
                 connectTimeout: 60 * 60 * 1000,
                 user: connectionOptons.user,
