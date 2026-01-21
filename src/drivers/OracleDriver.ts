@@ -392,13 +392,37 @@ export default class OracleDriver extends AbstractDriver {
         await promise;
     }
 
+    private static validateAndQuoteIdentifier(identifier: string): string {
+        // Validate identifier to prevent SQL injection
+        // Oracle identifiers can contain: letters, digits, underscore, dollar sign, and hash
+        // Must start with a letter
+        if (!/^[A-Za-z][A-Za-z0-9_$#]*$/.test(identifier)) {
+            throw new Error(
+                `Invalid identifier: "${identifier}". Identifiers must start with a letter and contain only letters, digits, underscore, dollar sign, or hash.`
+            );
+        }
+        
+        // Oracle has a maximum identifier length of 30 characters (128 in 12.2+)
+        // Using conservative limit of 30 for compatibility
+        if (identifier.length > 30) {
+            throw new Error(
+                `Invalid identifier: "${identifier}". Identifiers must be 30 characters or less.`
+            );
+        }
+        
+        // Quote the identifier using Oracle's double-quote syntax for safety
+        // This preserves case sensitivity and protects against injection
+        return `"${identifier}"`;
+    }
+
     public async CreateDB(dbName: string) {
+        const quotedDbName = OracleDriver.validateAndQuoteIdentifier(dbName);
         await this.Connection.execute(
-            `CREATE USER ${dbName} IDENTIFIED BY ${String(
+            `CREATE USER ${quotedDbName} IDENTIFIED BY ${String(
                 process.env.ORACLE_Password
             )}`
         );
-        await this.Connection.execute(`GRANT CONNECT TO ${dbName}`);
+        await this.Connection.execute(`GRANT CONNECT TO ${quotedDbName}`);
     }
 
     // eslint-disable-next-line class-methods-use-this
@@ -407,12 +431,18 @@ export default class OracleDriver extends AbstractDriver {
     }
 
     public async DropDB(dbName: string) {
-        await this.Connection.execute(`DROP USER ${dbName} CASCADE`);
+        const quotedDbName = OracleDriver.validateAndQuoteIdentifier(dbName);
+        await this.Connection.execute(`DROP USER ${quotedDbName} CASCADE`);
     }
 
     public async CheckIfDBExists(dbName: string): Promise<boolean> {
+        // Validate the identifier before using it in the query
+        OracleDriver.validateAndQuoteIdentifier(dbName);
+        
+        // Use parameterized query to prevent SQL injection
         const { rows } = await this.Connection.execute<any>(
-            `select count(*) as CNT from dba_users where username='${dbName.toUpperCase()}'`
+            `SELECT COUNT(*) AS CNT FROM dba_users WHERE username = :username`,
+            [dbName.toUpperCase()]
         );
         return rows![0][0] > 0 || rows![0].CNT;
     }
