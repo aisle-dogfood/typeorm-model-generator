@@ -480,6 +480,13 @@ export default class MssqlDriver extends AbstractDriver {
         }
     }
 
+    private escapeIdentifier(identifier: string): string {
+        // Escape SQL Server identifiers by replacing ] with ]]
+        // and wrapping in square brackets
+        const escaped = identifier.replace(/]/g, ']]');
+        return `[${escaped}]`;
+    }
+
     public async ConnectToServer(connectionOptons: IConnectionOptions) {
         const databaseName = connectionOptons.databaseNames[0];
         const config: MSSQL.config = {
@@ -516,23 +523,24 @@ export default class MssqlDriver extends AbstractDriver {
 
     public async CreateDB(dbName: string) {
         const request = new this.MSSQL.Request(this.Connection);
-        await request.query(`CREATE DATABASE "${dbName}"; `);
+        await request.query(`CREATE DATABASE ${this.escapeIdentifier(dbName)}; `);
     }
 
     public async UseDB(dbName: string) {
         const request = new this.MSSQL.Request(this.Connection);
-        await request.query(`USE "${dbName}"; `);
+        await request.query(`USE ${this.escapeIdentifier(dbName)}; `);
     }
 
     public async DropDB(dbName: string) {
         const request = new this.MSSQL.Request(this.Connection);
-        await request.query(`DROP DATABASE "${dbName}"; `);
+        await request.query(`DROP DATABASE ${this.escapeIdentifier(dbName)}; `);
     }
 
     public async CheckIfDBExists(dbName: string): Promise<boolean> {
         const request = new this.MSSQL.Request(this.Connection);
+        request.input('dbName', this.MSSQL.NVarChar, dbName);
         const resp = await request.query(
-            `SELECT name FROM master.sys.databases WHERE name = N'${dbName}' `
+            `SELECT name FROM master.sys.databases WHERE name = @dbName`
         );
         return resp.recordset.length > 0;
     }
