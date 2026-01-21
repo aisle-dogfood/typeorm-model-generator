@@ -393,12 +393,16 @@ export default class OracleDriver extends AbstractDriver {
     }
 
     public async CreateDB(dbName: string) {
+        OracleDriver.validateIdentifier(dbName);
+        // For Oracle, use double quotes for case-sensitive identifiers
+        // Escape double quotes by doubling them
+        const escapedDbName = dbName.replace(/"/g, '""');
         await this.Connection.execute(
-            `CREATE USER ${dbName} IDENTIFIED BY ${String(
+            `CREATE USER "${escapedDbName}" IDENTIFIED BY ${String(
                 process.env.ORACLE_Password
             )}`
         );
-        await this.Connection.execute(`GRANT CONNECT TO ${dbName}`);
+        await this.Connection.execute(`GRANT CONNECT TO "${escapedDbName}"`);
     }
 
     // eslint-disable-next-line class-methods-use-this
@@ -407,12 +411,19 @@ export default class OracleDriver extends AbstractDriver {
     }
 
     public async DropDB(dbName: string) {
-        await this.Connection.execute(`DROP USER ${dbName} CASCADE`);
+        OracleDriver.validateIdentifier(dbName);
+        // For Oracle, use double quotes for case-sensitive identifiers
+        // Escape double quotes by doubling them
+        const escapedDbName = dbName.replace(/"/g, '""');
+        await this.Connection.execute(`DROP USER "${escapedDbName}" CASCADE`);
     }
 
     public async CheckIfDBExists(dbName: string): Promise<boolean> {
+        OracleDriver.validateIdentifier(dbName);
+        // Escape single quotes for string literal comparison
+        const escapedDbName = dbName.toUpperCase().replace(/'/g, "''");
         const { rows } = await this.Connection.execute<any>(
-            `select count(*) as CNT from dba_users where username='${dbName.toUpperCase()}'`
+            `select count(*) as CNT from dba_users where username='${escapedDbName}'`
         );
         return rows![0][0] > 0 || rows![0].CNT;
     }

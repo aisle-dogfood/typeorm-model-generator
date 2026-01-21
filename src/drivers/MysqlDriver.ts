@@ -525,19 +525,31 @@ export default class MysqlDriver extends AbstractDriver {
     }
 
     public async CreateDB(dbName: string) {
-        await this.ExecQuery(`CREATE DATABASE \`${dbName}\`; `);
+        MysqlDriver.validateIdentifier(dbName);
+        // For MySQL, escape backticks by doubling them
+        const escapedDbName = dbName.replace(/`/g, '``');
+        await this.ExecQuery(`CREATE DATABASE \`${escapedDbName}\`; `);
     }
 
     public async UseDB(dbName: string) {
-        await this.ExecQuery(`USE \`${dbName}\`; `);
+        MysqlDriver.validateIdentifier(dbName);
+        // For MySQL, escape backticks by doubling them
+        const escapedDbName = dbName.replace(/`/g, '``');
+        await this.ExecQuery(`USE \`${escapedDbName}\`; `);
     }
 
     public async DropDB(dbName: string) {
-        await this.ExecQuery(`DROP DATABASE \`${dbName}\`; `);
+        MysqlDriver.validateIdentifier(dbName);
+        // For MySQL, escape backticks by doubling them
+        const escapedDbName = dbName.replace(/`/g, '``');
+        await this.ExecQuery(`DROP DATABASE \`${escapedDbName}\`; `);
     }
 
     public async CheckIfDBExists(dbName: string): Promise<boolean> {
-        const resp = await this.ExecQuery(`SHOW DATABASES LIKE "${dbName}" `);
+        MysqlDriver.validateIdentifier(dbName);
+        // Escape double quotes for LIKE pattern
+        const escapedDbName = dbName.replace(/"/g, '""');
+        const resp = await this.ExecQuery(`SHOW DATABASES LIKE "${escapedDbName}" `);
         return resp.length > 0;
     }
 
