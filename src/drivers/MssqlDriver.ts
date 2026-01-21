@@ -514,25 +514,40 @@ export default class MssqlDriver extends AbstractDriver {
         await promise;
     }
 
+    /**
+     * Escapes a SQL Server identifier (database name, table name, etc.) to prevent SQL injection.
+     * Wraps the identifier in square brackets and escapes any closing brackets within it.
+     * @param identifier The identifier to escape
+     * @returns The escaped identifier wrapped in square brackets
+     */
+    private static escapeIdentifier(identifier: string): string {
+        // Escape any closing brackets by doubling them
+        const escaped = identifier.replace(/]/g, ']]');
+        // Wrap in square brackets
+        return `[${escaped}]`;
+    }
+
     public async CreateDB(dbName: string) {
         const request = new this.MSSQL.Request(this.Connection);
-        await request.query(`CREATE DATABASE "${dbName}"; `);
+        await request.query(`CREATE DATABASE ${MssqlDriver.escapeIdentifier(dbName)}; `);
     }
 
     public async UseDB(dbName: string) {
         const request = new this.MSSQL.Request(this.Connection);
-        await request.query(`USE "${dbName}"; `);
+        await request.query(`USE ${MssqlDriver.escapeIdentifier(dbName)}; `);
     }
 
     public async DropDB(dbName: string) {
         const request = new this.MSSQL.Request(this.Connection);
-        await request.query(`DROP DATABASE "${dbName}"; `);
+        await request.query(`DROP DATABASE ${MssqlDriver.escapeIdentifier(dbName)}; `);
     }
 
     public async CheckIfDBExists(dbName: string): Promise<boolean> {
         const request = new this.MSSQL.Request(this.Connection);
+        // Use parameterized query for checking database existence
+        request.input('dbName', this.MSSQL.NVarChar, dbName);
         const resp = await request.query(
-            `SELECT name FROM master.sys.databases WHERE name = N'${dbName}' `
+            `SELECT name FROM master.sys.databases WHERE name = @dbName `
         );
         return resp.recordset.length > 0;
     }
