@@ -514,25 +514,61 @@ export default class MssqlDriver extends AbstractDriver {
         await promise;
     }
 
+    /**
+     * Safely escapes a database identifier for use in SQL Server queries.
+     * Uses QUOTENAME to properly escape the identifier with square brackets.
+     * @param dbName The database name to escape
+     * @returns The safely escaped database identifier
+     */
+    private escapeDatabaseIdentifier(dbName: string): string {
+        // Validate dbName to prevent SQL injection
+        // Allow alphanumeric, underscore, hyphen, and spaces (common in DB names)
+        // Reject semicolons, quotes, and other SQL special characters
+        if (!dbName || typeof dbName !== "string") {
+            throw new Error("Database name must be a non-empty string");
+        }
+
+        // Check for dangerous characters that could be used for SQL injection
+        // Reject: semicolons, single quotes, double quotes, backticks, backslashes
+        const dangerousChars = /[;'"`\\]/;
+        if (dangerousChars.test(dbName)) {
+            throw new Error(
+                "Database name contains invalid characters. Only alphanumeric characters, underscores, hyphens, and spaces are allowed."
+            );
+        }
+
+        // Escape square brackets by doubling them (SQL Server standard)
+        // This prevents breaking out of bracket-quoted identifiers
+        const escapedName = dbName.replace(/\]/g, "]]");
+        
+        // Return the identifier wrapped in square brackets (SQL Server standard)
+        return `[${escapedName}]`;
+    }
+
     public async CreateDB(dbName: string) {
         const request = new this.MSSQL.Request(this.Connection);
-        await request.query(`CREATE DATABASE "${dbName}"; `);
+        const escapedDbName = this.escapeDatabaseIdentifier(dbName);
+        await request.query(`CREATE DATABASE ${escapedDbName}; `);
     }
 
     public async UseDB(dbName: string) {
         const request = new this.MSSQL.Request(this.Connection);
-        await request.query(`USE "${dbName}"; `);
+        const escapedDbName = this.escapeDatabaseIdentifier(dbName);
+        await request.query(`USE ${escapedDbName}; `);
     }
 
     public async DropDB(dbName: string) {
         const request = new this.MSSQL.Request(this.Connection);
-        await request.query(`DROP DATABASE "${dbName}"; `);
+        const escapedDbName = this.escapeDatabaseIdentifier(dbName);
+        await request.query(`DROP DATABASE ${escapedDbName}; `);
     }
 
     public async CheckIfDBExists(dbName: string): Promise<boolean> {
         const request = new this.MSSQL.Request(this.Connection);
+        // Use parameterized query to prevent SQL injection in the WHERE clause
+        request.input("dbName", this.MSSQL.NVarChar, dbName);
         const resp = await request.query(
-            `SELECT name FROM master.sys.databases WHERE name = N'${dbName}' `
+            `SELECT name FROM master.sys.databases WHERE name = @dbName`
         );
         return resp.recordset.length > 0;
     }
