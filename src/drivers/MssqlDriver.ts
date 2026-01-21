@@ -516,25 +516,35 @@ export default class MssqlDriver extends AbstractDriver {
 
     public async CreateDB(dbName: string) {
         const request = new this.MSSQL.Request(this.Connection);
-        await request.query(`CREATE DATABASE "${dbName}"; `);
+        const escapedDbName = MssqlDriver.escapeDbName(dbName);
+        await request.query(`CREATE DATABASE ${escapedDbName}; `);
     }
 
     public async UseDB(dbName: string) {
         const request = new this.MSSQL.Request(this.Connection);
-        await request.query(`USE "${dbName}"; `);
+        const escapedDbName = MssqlDriver.escapeDbName(dbName);
+        await request.query(`USE ${escapedDbName}; `);
     }
 
     public async DropDB(dbName: string) {
         const request = new this.MSSQL.Request(this.Connection);
-        await request.query(`DROP DATABASE "${dbName}"; `);
+        const escapedDbName = MssqlDriver.escapeDbName(dbName);
+        await request.query(`DROP DATABASE ${escapedDbName}; `);
     }
 
     public async CheckIfDBExists(dbName: string): Promise<boolean> {
         const request = new this.MSSQL.Request(this.Connection);
+        request.input("dbName", this.MSSQL.NVarChar, dbName);
         const resp = await request.query(
-            `SELECT name FROM master.sys.databases WHERE name = N'${dbName}' `
+            `SELECT name FROM master.sys.databases WHERE name = @dbName`
         );
         return resp.recordset.length > 0;
+    }
+
+    private static escapeDbName(dbName: string): string {
+        // Escape square brackets by doubling them and wrap in brackets
+        // This prevents SQL injection in database identifiers
+        return `[${dbName.replace(/]/g, "]]")}]`;
     }
 
     private static ReturnDefaultValueFunction(
