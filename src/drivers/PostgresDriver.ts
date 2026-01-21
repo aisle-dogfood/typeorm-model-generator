@@ -671,18 +671,32 @@ export default class PostgresDriver extends AbstractDriver {
     }
 
     public async CreateDB(dbName: string) {
-        await this.Connection.query(`CREATE DATABASE ${dbName}; `);
+        await this.Connection.query(
+            `CREATE DATABASE ${PostgresDriver.escapeIdentifier(dbName)}; `
+        );
     }
 
     public async DropDB(dbName: string) {
-        await this.Connection.query(`DROP DATABASE ${dbName}; `);
+        await this.Connection.query(
+            `DROP DATABASE ${PostgresDriver.escapeIdentifier(dbName)}; `
+        );
     }
 
     public async CheckIfDBExists(dbName: string): Promise<boolean> {
         const resp = await this.Connection.query(
-            `SELECT datname FROM pg_database  WHERE datname  ='${dbName}' `
+            `SELECT datname FROM pg_database WHERE datname = $1`,
+            [dbName]
         );
         return resp.rowCount > 0;
+    }
+
+    /**
+     * Escapes a PostgreSQL identifier by wrapping it in double quotes
+     * and escaping any double quotes within by doubling them.
+     * This prevents SQL injection when using identifiers in queries.
+     */
+    private static escapeIdentifier(identifier: string): string {
+        return `"${identifier.replace(/"/g, '""')}"`;
     }
 
     private static ReturnDefaultValueFunction(
