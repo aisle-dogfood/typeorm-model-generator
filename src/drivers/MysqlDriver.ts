@@ -524,20 +524,40 @@ export default class MysqlDriver extends AbstractDriver {
         await promise;
     }
 
+    /**
+     * Escapes a MySQL identifier by replacing backticks with double backticks
+     * to prevent SQL injection in identifier names.
+     */
+    private static escapeIdentifier(identifier: string): string {
+        return identifier.replace(/`/g, "``");
+    }
+
+    /**
+     * Escapes a MySQL string literal by replacing single quotes with doubled single quotes
+     * and backslashes with doubled backslashes to prevent SQL injection.
+     */
+    private static escapeString(value: string): string {
+        return value.replace(/\\/g, "\\\\").replace(/'/g, "''");
+    }
+
     public async CreateDB(dbName: string) {
-        await this.ExecQuery(`CREATE DATABASE \`${dbName}\`; `);
+        const escapedDbName = MysqlDriver.escapeIdentifier(dbName);
+        await this.ExecQuery(`CREATE DATABASE \`${escapedDbName}\`; `);
     }
 
     public async UseDB(dbName: string) {
-        await this.ExecQuery(`USE \`${dbName}\`; `);
+        const escapedDbName = MysqlDriver.escapeIdentifier(dbName);
+        await this.ExecQuery(`USE \`${escapedDbName}\`; `);
     }
 
     public async DropDB(dbName: string) {
-        await this.ExecQuery(`DROP DATABASE \`${dbName}\`; `);
+        const escapedDbName = MysqlDriver.escapeIdentifier(dbName);
+        await this.ExecQuery(`DROP DATABASE \`${escapedDbName}\`; `);
     }
 
     public async CheckIfDBExists(dbName: string): Promise<boolean> {
-        const resp = await this.ExecQuery(`SHOW DATABASES LIKE "${dbName}" `);
+        const escapedDbName = MysqlDriver.escapeString(dbName);
+        const resp = await this.ExecQuery(`SHOW DATABASES LIKE '${escapedDbName}' `);
         return resp.length > 0;
     }
 

@@ -514,25 +514,45 @@ export default class MssqlDriver extends AbstractDriver {
         await promise;
     }
 
+    /**
+     * Escapes a MSSQL identifier using bracket notation.
+     * Replaces ] with ]] to prevent SQL injection in identifier names.
+     */
+    private static escapeIdentifier(identifier: string): string {
+        return `[${identifier.replace(/]/g, "]]")}]`;
+    }
+
+    /**
+     * Escapes a MSSQL string literal by replacing single quotes with doubled single quotes
+     * to prevent SQL injection.
+     */
+    private static escapeString(value: string): string {
+        return value.replace(/'/g, "''");
+    }
+
     public async CreateDB(dbName: string) {
         const request = new this.MSSQL.Request(this.Connection);
-        await request.query(`CREATE DATABASE "${dbName}"; `);
+        const escapedDbName = MssqlDriver.escapeIdentifier(dbName);
+        await request.query(`CREATE DATABASE ${escapedDbName}; `);
     }
 
     public async UseDB(dbName: string) {
         const request = new this.MSSQL.Request(this.Connection);
-        await request.query(`USE "${dbName}"; `);
+        const escapedDbName = MssqlDriver.escapeIdentifier(dbName);
+        await request.query(`USE ${escapedDbName}; `);
     }
 
     public async DropDB(dbName: string) {
         const request = new this.MSSQL.Request(this.Connection);
-        await request.query(`DROP DATABASE "${dbName}"; `);
+        const escapedDbName = MssqlDriver.escapeIdentifier(dbName);
+        await request.query(`DROP DATABASE ${escapedDbName}; `);
     }
 
     public async CheckIfDBExists(dbName: string): Promise<boolean> {
         const request = new this.MSSQL.Request(this.Connection);
+        const escapedDbName = MssqlDriver.escapeString(dbName);
         const resp = await request.query(
-            `SELECT name FROM master.sys.databases WHERE name = N'${dbName}' `
+            `SELECT name FROM master.sys.databases WHERE name = N'${escapedDbName}' `
         );
         return resp.recordset.length > 0;
     }
