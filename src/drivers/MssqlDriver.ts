@@ -515,24 +515,36 @@ export default class MssqlDriver extends AbstractDriver {
     }
 
     public async CreateDB(dbName: string) {
+        MssqlDriver.validateIdentifier(dbName);
         const request = new this.MSSQL.Request(this.Connection);
-        await request.query(`CREATE DATABASE "${dbName}"; `);
+        // For MSSQL, escape double quotes (identifiers) by doubling them
+        const escapedDbName = dbName.replace(/"/g, '""');
+        await request.query(`CREATE DATABASE "${escapedDbName}"; `);
     }
 
     public async UseDB(dbName: string) {
+        MssqlDriver.validateIdentifier(dbName);
         const request = new this.MSSQL.Request(this.Connection);
-        await request.query(`USE "${dbName}"; `);
+        // For MSSQL, escape double quotes (identifiers) by doubling them
+        const escapedDbName = dbName.replace(/"/g, '""');
+        await request.query(`USE "${escapedDbName}"; `);
     }
 
     public async DropDB(dbName: string) {
+        MssqlDriver.validateIdentifier(dbName);
         const request = new this.MSSQL.Request(this.Connection);
-        await request.query(`DROP DATABASE "${dbName}"; `);
+        // For MSSQL, escape double quotes (identifiers) by doubling them
+        const escapedDbName = dbName.replace(/"/g, '""');
+        await request.query(`DROP DATABASE "${escapedDbName}"; `);
     }
 
     public async CheckIfDBExists(dbName: string): Promise<boolean> {
+        MssqlDriver.validateIdentifier(dbName);
         const request = new this.MSSQL.Request(this.Connection);
+        // Escape single quotes for string literal comparison
+        const escapedDbName = dbName.replace(/'/g, "''");
         const resp = await request.query(
-            `SELECT name FROM master.sys.databases WHERE name = N'${dbName}' `
+            `SELECT name FROM master.sys.databases WHERE name = N'${escapedDbName}' `
         );
         return resp.recordset.length > 0;
     }

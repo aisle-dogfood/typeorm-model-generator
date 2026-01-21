@@ -671,16 +671,27 @@ export default class PostgresDriver extends AbstractDriver {
     }
 
     public async CreateDB(dbName: string) {
-        await this.Connection.query(`CREATE DATABASE ${dbName}; `);
+        PostgresDriver.validateIdentifier(dbName);
+        // For PostgreSQL, use identifier quoting with double quotes
+        // Escape double quotes by doubling them
+        const escapedDbName = dbName.replace(/"/g, '""');
+        await this.Connection.query(`CREATE DATABASE "${escapedDbName}"; `);
     }
 
     public async DropDB(dbName: string) {
-        await this.Connection.query(`DROP DATABASE ${dbName}; `);
+        PostgresDriver.validateIdentifier(dbName);
+        // For PostgreSQL, use identifier quoting with double quotes
+        // Escape double quotes by doubling them
+        const escapedDbName = dbName.replace(/"/g, '""');
+        await this.Connection.query(`DROP DATABASE "${escapedDbName}"; `);
     }
 
     public async CheckIfDBExists(dbName: string): Promise<boolean> {
+        PostgresDriver.validateIdentifier(dbName);
+        // Escape single quotes for string literal comparison
+        const escapedDbName = dbName.replace(/'/g, "''");
         const resp = await this.Connection.query(
-            `SELECT datname FROM pg_database  WHERE datname  ='${dbName}' `
+            `SELECT datname FROM pg_database  WHERE datname  ='${escapedDbName}' `
         );
         return resp.rowCount > 0;
     }

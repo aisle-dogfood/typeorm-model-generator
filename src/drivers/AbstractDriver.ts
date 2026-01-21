@@ -431,7 +431,23 @@ export default abstract class AbstractDriver {
 
     public abstract CheckIfDBExists(dbName: string): Promise<boolean>;
 
+    protected static validateIdentifier(name: string): void {
+        // Validate that the identifier doesn't contain null bytes or other suspicious patterns
+        if (name.includes('\0')) {
+            throw new Error(`Invalid identifier: contains null byte`);
+        }
+        // Check for excessively long identifiers (potential DoS)
+        if (name.length > 255) {
+            throw new Error(`Invalid identifier: exceeds maximum length of 255 characters`);
+        }
+    }
+
     protected static buildEscapedObjectList(dbNames: string[]) {
-        return `'${dbNames.join("','")}'`;
+        // Validate each identifier first
+        dbNames.forEach(name => this.validateIdentifier(name));
+        
+        // Escape single quotes by doubling them to prevent SQL injection
+        const escaped = dbNames.map(name => name.replace(/'/g, "''"));
+        return `'${escaped.join("','")}'`;
     }
 }
