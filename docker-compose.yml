@@ -45,6 +45,10 @@ services:
     environment:
       SA_PASSWORD: "Admin12345"
       ACCEPT_EULA: "Y"
+    read_only: true
+    tmpfs:
+      - /var/opt/mssql
+      - /tmp
 
   # oracle
   oracle:
