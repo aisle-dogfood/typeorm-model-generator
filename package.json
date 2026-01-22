@@ -101,5 +101,8 @@
     "include": [
       "src/**/!(*.test.*).[tj]s?(x)"
     ]
+  },
+  "overrides": {
+    "async": "2.6.4"
   }
 }
