@@ -3,13 +3,31 @@ import * as path from "path";
 import * as packagejson from "../package.json";
 import { Entity } from "./models/Entity";
 
+/**
+ * Sanitizes text to prevent log forging attacks by removing/escaping
+ * newlines and control characters that could be used to inject false log entries.
+ */
+function sanitizeLogText(text: string): string {
+    if (typeof text !== "string") {
+        return String(text);
+    }
+    // Replace newline characters with their escaped representations
+    // and remove other control characters (ASCII 0-31 except tab)
+    return text
+        .replace(/\r\n/g, "\\r\\n")
+        .replace(/\n/g, "\\n")
+        .replace(/\r/g, "\\r")
+        .replace(/[\x00-\x08\x0B-\x0C\x0E-\x1F\x7F]/g, "");
+}
+
 export function LogError(
     errText: string,
     isABug = true,
     passedError?: string | ErrorConstructor
 ): void {
     let errObject = passedError;
-    console.error(errText);
+    const sanitizedErrText = sanitizeLogText(errText);
+    console.error(sanitizedErrText);
     console.error(`Error occurred in typeorm-model-generator.`);
     console.error(`${packageVersion()}  node@${process.version}`);
     console.error(
