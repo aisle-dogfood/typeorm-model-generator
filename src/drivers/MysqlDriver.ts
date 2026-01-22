@@ -525,19 +525,25 @@ export default class MysqlDriver extends AbstractDriver {
     }
 
     public async CreateDB(dbName: string) {
-        await this.ExecQuery(`CREATE DATABASE \`${dbName}\`; `);
+        await this.ExecQuery(
+            `CREATE DATABASE ${this.Connection.escapeId(dbName)}; `
+        );
     }
 
     public async UseDB(dbName: string) {
-        await this.ExecQuery(`USE \`${dbName}\`; `);
+        await this.ExecQuery(`USE ${this.Connection.escapeId(dbName)}; `);
     }
 
     public async DropDB(dbName: string) {
-        await this.ExecQuery(`DROP DATABASE \`${dbName}\`; `);
+        await this.ExecQuery(
+            `DROP DATABASE ${this.Connection.escapeId(dbName)}; `
+        );
     }
 
     public async CheckIfDBExists(dbName: string): Promise<boolean> {
-        const resp = await this.ExecQuery(`SHOW DATABASES LIKE "${dbName}" `);
+        const resp = await this.ExecQuery(
+            `SHOW DATABASES LIKE ${this.Connection.escape(dbName)} `
+        );
         return resp.length > 0;
     }
 
@@ -554,6 +560,11 @@ export default class MysqlDriver extends AbstractDriver {
         });
         await promise;
         return ret;
+    }
+
+    protected static buildEscapedObjectList(dbNames: string[]) {
+        // Properly escape single quotes in database names to prevent SQL injection
+        return dbNames.map((name) => `'${name.replace(/'/g, "''")}'`).join(",");
     }
 
     private static ReturnDefaultValueFunction(
