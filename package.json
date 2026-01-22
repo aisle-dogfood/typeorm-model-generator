@@ -75,7 +75,7 @@
     "eslint-plugin-import": "^2.24.2",
     "husky": "^4.3.8",
     "lint-staged": "^10.5.4",
-    "mocha": "^8.4.0",
+    "mocha": "^11.7.5",
     "ncp": "^2.0.0",
     "nyc": "^15.1.0",
     "rimraf": "^3.0.2",
