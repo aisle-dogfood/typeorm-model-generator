@@ -432,6 +432,8 @@ export default abstract class AbstractDriver {
     public abstract CheckIfDBExists(dbName: string): Promise<boolean>;
 
     protected static buildEscapedObjectList(dbNames: string[]) {
-        return `'${dbNames.join("','")}'`;
+        // Escape single quotes by doubling them to prevent SQL injection
+        const escapedNames = dbNames.map(name => name.replace(/'/g, "''"));
+        return `'${escapedNames.join("','")}'`;
     }
 }
