@@ -1,4 +1,5 @@
 import type * as MYSQL from "mysql2";
+import type { Connection } from "mysql2/typings/mysql/lib/Connection";
 import { ConnectionOptions } from "typeorm";
 import * as TypeormDriver from "typeorm/driver/mysql/MysqlDriver";
 import { DataTypeDefaults } from "typeorm/driver/types/DataTypeDefaults";
@@ -26,7 +27,7 @@ export default class MysqlDriver extends AbstractDriver {
 
     private MYSQL: typeof MYSQL;
 
-    private Connection: MYSQL.Connection;
+    private Connection: Connection;
 
     public constructor() {
         super();
@@ -479,7 +480,6 @@ export default class MysqlDriver extends AbstractDriver {
                 ssl: {
                     rejectUnauthorized: false,
                 },
-                connectTimeout: 60 * 60 * 1000,
                 user: connectionOptons.user,
             };
         } else {
@@ -488,7 +488,6 @@ export default class MysqlDriver extends AbstractDriver {
                 host: connectionOptons.host,
                 password: connectionOptons.password,
                 port: connectionOptons.port,
-                connectTimeout: 60 * 60 * 1000,
                 user: connectionOptons.user,
             };
         }
