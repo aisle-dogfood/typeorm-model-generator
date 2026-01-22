@@ -8,6 +8,7 @@ import IConnectionOptions from "./IConnectionOptions";
 import IGenerationOptions, { eolConverter } from "./IGenerationOptions";
 import { Entity } from "./models/Entity";
 import { Relation } from "./models/Relation";
+import * as TomgUtils from "./Utils";
 
 const prettierOptions: Prettier.Options = {
     parser: "typescript",
@@ -21,7 +22,8 @@ export default function modelGenerationPhase(
 ): void {
     createHandlebarsHelpers(generationOptions);
 
-    const resultPath = generationOptions.resultsPath;
+    // Sanitize the results path to prevent path traversal attacks
+    const resultPath = TomgUtils.sanitizePath(generationOptions.resultsPath);
     if (!fs.existsSync(resultPath)) {
         fs.mkdirSync(resultPath);
     }

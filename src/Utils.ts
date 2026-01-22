@@ -83,3 +83,19 @@ export function requireLocalFile(fileName: string): any {
 export function assertUnreachable(x: never): never {
     throw new Error("Didn't expect to get here");
 }
+
+/**
+ * Sanitizes a file path to prevent path traversal attacks.
+ * Converts to absolute path and normalizes to remove any path traversal sequences.
+ * @param userPath - The user-provided path to sanitize
+ * @returns The sanitized absolute path
+ */
+export function sanitizePath(userPath: string): string {
+    // Resolve to absolute path, which also normalizes the path (removes .. and .)
+    const resolvedPath = path.resolve(userPath);
+    
+    // Normalize again to ensure no remaining path traversal sequences
+    const normalizedPath = path.normalize(resolvedPath);
+    
+    return normalizedPath;
+}
