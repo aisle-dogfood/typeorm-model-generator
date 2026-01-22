@@ -14,6 +14,37 @@ const prettierOptions: Prettier.Options = {
     endOfLine: "auto",
 };
 
+/**
+ * Sanitizes a filename to prevent path traversal attacks.
+ * Removes directory separators, parent directory references, and other potentially dangerous characters.
+ * @param filename The filename to sanitize
+ * @returns A safe filename that cannot escape the intended directory
+ */
+function sanitizeFilename(filename: string): string {
+    if (!filename) {
+        throw new Error("Filename cannot be empty");
+    }
+    
+    // Remove null bytes
+    let sanitized = filename.replace(/\0/g, "");
+    
+    // Replace path separators (both forward and back slashes) with underscores
+    sanitized = sanitized.replace(/[/\\]/g, "_");
+    
+    // Remove any parent directory references
+    sanitized = sanitized.replace(/\.\./g, "");
+    
+    // Remove leading dots to prevent hidden files
+    sanitized = sanitized.replace(/^\.+/, "");
+    
+    // Ensure the filename is not empty after sanitization
+    if (!sanitized || sanitized.trim().length === 0) {
+        throw new Error(`Invalid filename after sanitization: ${filename}`);
+    }
+    
+    return sanitized;
+}
+
 export default function modelGenerationPhase(
     connectionOptions: IConnectionOptions,
     generationOptions: IGenerationOptions,
@@ -75,6 +106,8 @@ function generateModels(
             default:
                 throw new Error("Unknown case style");
         }
+        // Sanitize filename to prevent path traversal attacks
+        casedFileName = sanitizeFilename(casedFileName);
         const resultFilePath = path.resolve(
             entitiesPath,
             `${casedFileName}.ts`
@@ -196,7 +229,8 @@ function createHandlebarsHelpers(generationOptions: IGenerationOptions): void {
             default:
                 throw new Error("Unknown case style");
         }
-        return retStr;
+        // Sanitize filename to prevent path traversal in import statements
+        return sanitizeFilename(retStr);
     });
     Handlebars.registerHelper("printPropertyVisibility", () =>
         generationOptions.propertyVisibility !== "none"
