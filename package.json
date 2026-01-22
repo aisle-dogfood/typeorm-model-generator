@@ -31,7 +31,7 @@
     "handlebars": "^4.7.7",
     "inquirer": "^7.3.3",
     "mssql": "^6.3.2",
-    "mysql2": "^2.3.0",
+    "mysql2": "^3.9.8",
     "pg": "^8.7.1",
     "pluralize": "^8.0.0",
     "prettier": "^2.3.2",
