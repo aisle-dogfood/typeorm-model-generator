@@ -59,4 +59,5 @@ services:
   oracle_client:
     image: "store/oracle/database-instantclient:12.2.0.1"
     container_name: "typeorm-mg-oracle-client"
+    read_only: true
 
