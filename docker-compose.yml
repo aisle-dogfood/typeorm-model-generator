@@ -45,6 +45,8 @@ services:
     environment:
       SA_PASSWORD: "Admin12345"
       ACCEPT_EULA: "Y"
+    security_opt:
+      - "no-new-privileges:true"
 
   # oracle
   oracle:
