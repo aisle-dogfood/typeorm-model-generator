@@ -14,6 +14,32 @@ const prettierOptions: Prettier.Options = {
     endOfLine: "auto",
 };
 
+/**
+ * Sanitizes a filename to prevent path traversal attacks.
+ * Removes or replaces characters that could be used to escape the intended directory.
+ * @param filename The filename to sanitize
+ * @returns A safe filename
+ */
+function sanitizeFilename(filename: string): string {
+    if (!filename) {
+        return "entity";
+    }
+    // Remove any path separators and parent directory references
+    // Replace path separators (/ and \) and other potentially dangerous characters
+    let sanitized = filename
+        .replace(/\0/g, "") // Remove null bytes
+        .replace(/[/\\]/g, "_") // Replace forward and backward slashes with underscores
+        .replace(/\.\./g, "_") // Replace .. with underscore
+        .replace(/^\.+/, "_"); // Replace leading dots with underscore
+    
+    // If sanitization results in an empty string, use a default name
+    if (!sanitized || sanitized.trim() === "") {
+        sanitized = "entity";
+    }
+    
+    return sanitized;
+}
+
 export default function modelGenerationPhase(
     connectionOptions: IConnectionOptions,
     generationOptions: IGenerationOptions,
@@ -75,9 +101,11 @@ function generateModels(
             default:
                 throw new Error("Unknown case style");
         }
+        // Sanitize the filename to prevent path traversal attacks
+        const sanitizedFileName = sanitizeFilename(casedFileName);
         const resultFilePath = path.resolve(
             entitiesPath,
-            `${casedFileName}.ts`
+            `${sanitizedFileName}.ts`
         );
         const rendered = entityCompliedTemplate(element);
         const withImportStatements = removeUnusedImports(
