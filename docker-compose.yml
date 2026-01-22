@@ -12,6 +12,11 @@ services:
       MYSQL_USER: "test"
       MYSQL_PASSWORD: "test"
       MYSQL_DATABASE: "test"
+    read_only: true
+    tmpfs:
+      - /var/lib/mysql
+      - /var/run/mysqld
+      - /tmp
 
   # mariadb
   mariadb:
