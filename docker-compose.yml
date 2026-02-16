@@ -55,6 +55,8 @@ services:
     environment:
         DB_SID: "sys"
         SYS_PASSWORD: "ORCLCDB"
+    security_opt:
+      - no-new-privileges:true
 
   oracle_client:
     image: "store/oracle/database-instantclient:12.2.0.1"
