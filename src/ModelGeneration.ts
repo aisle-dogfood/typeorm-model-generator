@@ -58,19 +58,25 @@ function generateModels(
         noEscape: true,
     });
     databaseModel.forEach((element) => {
+        // Sanitize fileName to prevent path traversal attacks
+        // Remove path separators and null bytes that could be used for directory traversal
+        const sanitizedFileName = element.fileName
+            .replace(/[\\\/\0]/g, "_")
+            .replace(/^\.+/, "_"); // Replace leading dots to prevent hidden files
+        
         let casedFileName = "";
         switch (generationOptions.convertCaseFile) {
             case "camel":
-                casedFileName = changeCase.camelCase(element.fileName);
+                casedFileName = changeCase.camelCase(sanitizedFileName);
                 break;
             case "param":
-                casedFileName = changeCase.paramCase(element.fileName);
+                casedFileName = changeCase.paramCase(sanitizedFileName);
                 break;
             case "pascal":
-                casedFileName = changeCase.pascalCase(element.fileName);
+                casedFileName = changeCase.pascalCase(sanitizedFileName);
                 break;
             case "none":
-                casedFileName = element.fileName;
+                casedFileName = sanitizedFileName;
                 break;
             default:
                 throw new Error("Unknown case style");
@@ -79,6 +85,17 @@ function generateModels(
             entitiesPath,
             `${casedFileName}.ts`
         );
+        
+        // Verify the resolved path is within the intended directory
+        const normalizedResultPath = path.normalize(resultFilePath);
+        const normalizedEntitiesPath = path.normalize(entitiesPath);
+        if (!normalizedResultPath.startsWith(normalizedEntitiesPath + path.sep) &&
+            normalizedResultPath !== normalizedEntitiesPath) {
+            throw new Error(
+                `Security: Attempted path traversal detected for table ${element.sqlName}`
+            );
+        }
+        
         const rendered = entityCompliedTemplate(element);
         const withImportStatements = removeUnusedImports(
             EOL !== eolConverter[generationOptions.convertEol]
