@@ -55,6 +55,10 @@ services:
     environment:
         DB_SID: "sys"
         SYS_PASSWORD: "ORCLCDB"
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /run
 
   oracle_client:
     image: "store/oracle/database-instantclient:12.2.0.1"
