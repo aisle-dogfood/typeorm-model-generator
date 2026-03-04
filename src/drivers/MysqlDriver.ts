@@ -1,4 +1,3 @@
-import type * as MYSQL from "mysql2";
 import { ConnectionOptions } from "typeorm";
 import * as TypeormDriver from "typeorm/driver/mysql/MysqlDriver";
 import { DataTypeDefaults } from "typeorm/driver/types/DataTypeDefaults";
@@ -24,9 +23,12 @@ export default class MysqlDriver extends AbstractDriver {
 
     public readonly standardSchema = "";
 
-    private MYSQL: typeof MYSQL;
+    // mysql2 v3+ TypeScript typings only re-export `mysql` typings and do not type
+    // mysql2-specific APIs. This driver relies on mysql2 runtime behavior (createConnection/query streams).
+    // Use `any` to avoid coupling to removed/changed mysql2 type exports.
+    private MYSQL: any;
 
-    private Connection: MYSQL.Connection;
+    private Connection: any;
 
     public constructor() {
         super();
@@ -469,7 +471,7 @@ export default class MysqlDriver extends AbstractDriver {
 
     public async ConnectToServer(connectionOptons: IConnectionOptions) {
         const databaseName = connectionOptons.databaseNames[0];
-        let config: MYSQL.ConnectionOptions;
+        let config: any;
         if (connectionOptons.ssl) {
             config = {
                 database: databaseName,
