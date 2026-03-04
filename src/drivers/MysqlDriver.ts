@@ -469,28 +469,16 @@ export default class MysqlDriver extends AbstractDriver {
 
     public async ConnectToServer(connectionOptons: IConnectionOptions) {
         const databaseName = connectionOptons.databaseNames[0];
-        let config: MYSQL.ConnectionOptions;
+        const config: MYSQL.ConnectionOptions = {
+            database: databaseName,
+            host: connectionOptons.host,
+            password: connectionOptons.password,
+            port: connectionOptons.port,
+            connectTimeout: 60 * 60 * 1000,
+            user: connectionOptons.user,
+        };
         if (connectionOptons.ssl) {
-            config = {
-                database: databaseName,
-                host: connectionOptons.host,
-                password: connectionOptons.password,
-                port: connectionOptons.port,
-                ssl: {
-                    rejectUnauthorized: false,
-                },
-                connectTimeout: 60 * 60 * 1000,
-                user: connectionOptons.user,
-            };
-        } else {
-            config = {
-                database: databaseName,
-                host: connectionOptons.host,
-                password: connectionOptons.password,
-                port: connectionOptons.port,
-                connectTimeout: 60 * 60 * 1000,
-                user: connectionOptons.user,
-            };
+            config.ssl = {};
         }
 
         config.typeCast = (field, next) => {
