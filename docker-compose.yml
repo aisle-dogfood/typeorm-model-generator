@@ -24,6 +24,8 @@ services:
       MYSQL_USER: "test"
       MYSQL_PASSWORD: "test"
       MYSQL_DATABASE: "test"
+    security_opt:
+      - "no-new-privileges:true"
 
   # postgres
   postgres:
