@@ -524,20 +524,38 @@ export default class MysqlDriver extends AbstractDriver {
         await promise;
     }
 
+    private escapeIdentifier(identifier: string): string {
+        // Validate identifier doesn't contain null bytes or invalid characters
+        if (identifier.includes('\0')) {
+            throw new Error('Invalid identifier: contains null byte');
+        }
+        // Escape backticks by doubling them, then wrap in backticks
+        return `\`${identifier.replace(/`/g, '``')}\``;
+    }
+
+    private escapeString(value: string): string {
+        // Escape string for LIKE clause - escape backslashes, quotes, and special chars
+        return value
+            .replace(/\\/g, '\\\\')
+            .replace(/'/g, "\\'")
+            .replace(/"/g, '\\"')
+            .replace(/\0/g, '\\0');
+    }
+
     public async CreateDB(dbName: string) {
-        await this.ExecQuery(`CREATE DATABASE \`${dbName}\`; `);
+        await this.ExecQuery(`CREATE DATABASE ${this.escapeIdentifier(dbName)}; `);
     }
 
     public async UseDB(dbName: string) {
-        await this.ExecQuery(`USE \`${dbName}\`; `);
+        await this.ExecQuery(`USE ${this.escapeIdentifier(dbName)}; `);
     }
 
     public async DropDB(dbName: string) {
-        await this.ExecQuery(`DROP DATABASE \`${dbName}\`; `);
+        await this.ExecQuery(`DROP DATABASE ${this.escapeIdentifier(dbName)}; `);
     }
 
     public async CheckIfDBExists(dbName: string): Promise<boolean> {
-        const resp = await this.ExecQuery(`SHOW DATABASES LIKE "${dbName}" `);
+        const resp = await this.ExecQuery(`SHOW DATABASES LIKE "${this.escapeString(dbName)}" `);
         return resp.length > 0;
     }
 
