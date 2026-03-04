@@ -55,7 +55,37 @@ function validateConfig(options: options): options {
         );
         options.generationOptions.relationIds = false;
     }
+    
+    // Validate and sanitize the results path to prevent path traversal attacks
+    const sanitizedPath = sanitizeResultsPath(options.generationOptions.resultsPath);
+    options.generationOptions.resultsPath = sanitizedPath;
+    
     return options;
+}
+
+function sanitizeResultsPath(userProvidedPath: string): string {
+    // Resolve the path to an absolute path, which will normalize any .. sequences
+    const resolvedPath = path.resolve(userProvidedPath);
+    
+    // Get the current working directory as the base directory
+    const baseDir = process.cwd();
+    
+    // Check if the resolved path is within or equal to the current working directory
+    // This prevents writing files outside of the current working directory tree
+    const relativePath = path.relative(baseDir, resolvedPath);
+    
+    // If the relative path starts with '..' or is an absolute path to a different root,
+    // it means the resolved path is outside the current working directory
+    if (relativePath.startsWith('..') || path.isAbsolute(relativePath)) {
+        TomgUtils.LogError(
+            `Invalid output path: "${userProvidedPath}". The output path must be within the current working directory. Using default output path instead.`,
+            false
+        );
+        // Return a safe default path within the current working directory
+        return path.resolve(baseDir, "output");
+    }
+    
+    return resolvedPath;
 }
 function makeDefaultConfigs() {
     const generationOptions = getDefaultGenerationOptions();

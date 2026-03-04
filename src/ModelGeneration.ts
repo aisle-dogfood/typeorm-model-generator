@@ -75,9 +75,12 @@ function generateModels(
             default:
                 throw new Error("Unknown case style");
         }
+        // Sanitize filename to prevent path traversal
+        // Remove any path separators and directory traversal sequences
+        const sanitizedFileName = casedFileName.replace(/[/\\]/g, '_').replace(/\.\./g, '__');
         const resultFilePath = path.resolve(
             entitiesPath,
-            `${casedFileName}.ts`
+            `${sanitizedFileName}.ts`
         );
         const rendered = entityCompliedTemplate(element);
         const withImportStatements = removeUnusedImports(
