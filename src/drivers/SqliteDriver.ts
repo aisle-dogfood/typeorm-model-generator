@@ -430,9 +430,10 @@ export default class SqliteDriver extends AbstractDriver {
         let ret: T[] = [];
         const promise = new Promise<boolean>((resolve, reject) => {
             this.db.serialize(() => {
-                this.db.all(sql, [], (err, row) => {
+                this.db.all(sql, [], (err, row: unknown[]) => {
                     if (!err) {
-                        ret = row;
+                        // sqlite3 types don't preserve row shape for generic queries
+                        ret = row as unknown as T[];
                         resolve(true);
                     } else {
                         TomgUtils.LogError(
