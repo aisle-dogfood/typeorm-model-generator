@@ -14,6 +14,32 @@ const prettierOptions: Prettier.Options = {
     endOfLine: "auto",
 };
 
+/**
+ * Sanitizes a filename to prevent path traversal attacks.
+ * Removes or replaces characters that could be used for directory traversal.
+ * @param fileName - The filename to sanitize
+ * @returns A safe filename containing only alphanumeric characters, underscores, and hyphens
+ */
+function sanitizeFilename(fileName: string): string {
+    // Remove any path separators and parent directory references
+    let sanitized = fileName.replace(/[\/\\]/g, "");
+    sanitized = sanitized.replace(/\.\./g, "");
+    
+    // Replace any remaining potentially dangerous characters with underscores
+    // Keep only alphanumeric, underscore, hyphen, and period
+    sanitized = sanitized.replace(/[^a-zA-Z0-9_\-\.]/g, "_");
+    
+    // Remove leading/trailing dots and spaces
+    sanitized = sanitized.replace(/^[\.\s]+|[\.\s]+$/g, "");
+    
+    // Ensure the filename is not empty after sanitization
+    if (sanitized.length === 0) {
+        sanitized = "sanitized_table";
+    }
+    
+    return sanitized;
+}
+
 export default function modelGenerationPhase(
     connectionOptions: IConnectionOptions,
     generationOptions: IGenerationOptions,
@@ -58,19 +84,22 @@ function generateModels(
         noEscape: true,
     });
     databaseModel.forEach((element) => {
+        // Sanitize the filename to prevent path traversal attacks
+        const sanitizedFileName = sanitizeFilename(element.fileName);
+        
         let casedFileName = "";
         switch (generationOptions.convertCaseFile) {
             case "camel":
-                casedFileName = changeCase.camelCase(element.fileName);
+                casedFileName = changeCase.camelCase(sanitizedFileName);
                 break;
             case "param":
-                casedFileName = changeCase.paramCase(element.fileName);
+                casedFileName = changeCase.paramCase(sanitizedFileName);
                 break;
             case "pascal":
-                casedFileName = changeCase.pascalCase(element.fileName);
+                casedFileName = changeCase.pascalCase(sanitizedFileName);
                 break;
             case "none":
-                casedFileName = element.fileName;
+                casedFileName = sanitizedFileName;
                 break;
             default:
                 throw new Error("Unknown case style");
@@ -179,19 +208,22 @@ function createHandlebarsHelpers(generationOptions: IGenerationOptions): void {
         return retStr;
     });
     Handlebars.registerHelper("toFileName", (str) => {
+        // Sanitize the filename to prevent path traversal in generated imports
+        const sanitized = sanitizeFilename(str);
+        
         let retStr = "";
         switch (generationOptions.convertCaseFile) {
             case "camel":
-                retStr = changeCase.camelCase(str);
+                retStr = changeCase.camelCase(sanitized);
                 break;
             case "param":
-                retStr = changeCase.paramCase(str);
+                retStr = changeCase.paramCase(sanitized);
                 break;
             case "pascal":
-                retStr = changeCase.pascalCase(str);
+                retStr = changeCase.pascalCase(sanitized);
                 break;
             case "none":
-                retStr = str;
+                retStr = sanitized;
                 break;
             default:
                 throw new Error("Unknown case style");
