@@ -101,5 +101,8 @@
     "include": [
       "src/**/!(*.test.*).[tj]s?(x)"
     ]
+  },
+  "overrides": {
+    "json-schema": "0.4.0"
   }
 }
