@@ -43,6 +43,15 @@ export default function modelGenerationPhase(
     generateModels(databaseModel, generationOptions, entitiesPath);
 }
 
+function sanitizeFileName(fileName: string): string {
+    // Remove path separators and normalize to prevent path traversal
+    // Replace all path separators (/, \) and parent directory references (..)
+    return fileName
+        .replace(/\.\./g, "") // Remove ..
+        .replace(/[/\\]/g, "") // Remove path separators
+        .replace(/^\.+/, ""); // Remove leading dots
+}
+
 function generateModels(
     databaseModel: Entity[],
     generationOptions: IGenerationOptions,
@@ -75,10 +84,21 @@ function generateModels(
             default:
                 throw new Error("Unknown case style");
         }
+        // Sanitize the filename to prevent path traversal attacks
+        casedFileName = sanitizeFileName(casedFileName);
         const resultFilePath = path.resolve(
             entitiesPath,
             `${casedFileName}.ts`
         );
+        // Additional safety check: ensure the resolved path is within entitiesPath
+        const normalizedEntitiesPath = path.resolve(entitiesPath);
+        const normalizedResultPath = path.resolve(resultFilePath);
+        if (!normalizedResultPath.startsWith(normalizedEntitiesPath + path.sep) && 
+            normalizedResultPath !== normalizedEntitiesPath) {
+            throw new Error(
+                `Security: Attempted path traversal detected for table ${element.sqlName}`
+            );
+        }
         const rendered = entityCompliedTemplate(element);
         const withImportStatements = removeUnusedImports(
             EOL !== eolConverter[generationOptions.convertEol]
