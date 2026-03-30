@@ -21,7 +21,28 @@ export default function modelGenerationPhase(
 ): void {
     createHandlebarsHelpers(generationOptions);
 
-    const resultPath = generationOptions.resultsPath;
+    // Sanitize resultsPath to prevent path traversal attacks
+    const cwd = process.cwd();
+    let resultPath: string;
+    
+    // Check if the path is already absolute
+    if (path.isAbsolute(generationOptions.resultsPath)) {
+        // For absolute paths, normalize and validate they're within or equal to cwd
+        resultPath = path.normalize(generationOptions.resultsPath);
+    } else {
+        // For relative paths, resolve relative to cwd
+        resultPath = path.resolve(cwd, generationOptions.resultsPath);
+    }
+    
+    // Validate that the resolved path is within or at the current working directory
+    // This prevents path traversal attacks like ../../../../etc/passwd
+    if (!resultPath.startsWith(cwd + path.sep) && resultPath !== cwd) {
+        throw new Error(
+            `Output path "${generationOptions.resultsPath}" resolves outside the current working directory. ` +
+            `Resolved to: "${resultPath}". Please use a path within "${cwd}".`
+        );
+    }
+    
     if (!fs.existsSync(resultPath)) {
         fs.mkdirSync(resultPath);
     }
