@@ -75,6 +75,8 @@ function generateModels(
             default:
                 throw new Error("Unknown case style");
         }
+        // Sanitize filename to prevent path traversal attacks
+        casedFileName = path.basename(casedFileName);
         const resultFilePath = path.resolve(
             entitiesPath,
             `${casedFileName}.ts`
@@ -196,7 +198,8 @@ function createHandlebarsHelpers(generationOptions: IGenerationOptions): void {
             default:
                 throw new Error("Unknown case style");
         }
-        return retStr;
+        // Sanitize filename to prevent path traversal attacks
+        return path.basename(retStr);
     });
     Handlebars.registerHelper("printPropertyVisibility", () =>
         generationOptions.propertyVisibility !== "none"
