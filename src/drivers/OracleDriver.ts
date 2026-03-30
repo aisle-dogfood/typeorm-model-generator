@@ -393,12 +393,13 @@ export default class OracleDriver extends AbstractDriver {
     }
 
     public async CreateDB(dbName: string) {
+        const escapedDbName = OracleDriver.escapeIdentifier(dbName);
         await this.Connection.execute(
-            `CREATE USER ${dbName} IDENTIFIED BY ${String(
+            `CREATE USER ${escapedDbName} IDENTIFIED BY ${String(
                 process.env.ORACLE_Password
             )}`
         );
-        await this.Connection.execute(`GRANT CONNECT TO ${dbName}`);
+        await this.Connection.execute(`GRANT CONNECT TO ${escapedDbName}`);
     }
 
     // eslint-disable-next-line class-methods-use-this
@@ -407,14 +408,21 @@ export default class OracleDriver extends AbstractDriver {
     }
 
     public async DropDB(dbName: string) {
-        await this.Connection.execute(`DROP USER ${dbName} CASCADE`);
+        const escapedDbName = OracleDriver.escapeIdentifier(dbName);
+        await this.Connection.execute(`DROP USER ${escapedDbName} CASCADE`);
     }
 
     public async CheckIfDBExists(dbName: string): Promise<boolean> {
         const { rows } = await this.Connection.execute<any>(
-            `select count(*) as CNT from dba_users where username='${dbName.toUpperCase()}'`
+            `select count(*) as CNT from dba_users where username = :dbName`,
+            { dbName: dbName.toUpperCase() }
         );
         return rows![0][0] > 0 || rows![0].CNT;
+    }
+
+    private static escapeIdentifier(identifier: string): string {
+        // Oracle identifier escaping: double quotes and escape any existing double quotes
+        return `"${identifier.replace(/"/g, '""')}"`;
     }
 
     private static ReturnDefaultValueFunction(
