@@ -1,4 +1,3 @@
-import type * as MYSQL from "mysql2";
 import { ConnectionOptions } from "typeorm";
 import * as TypeormDriver from "typeorm/driver/mysql/MysqlDriver";
 import { DataTypeDefaults } from "typeorm/driver/types/DataTypeDefaults";
@@ -10,6 +9,9 @@ import { Column } from "../models/Column";
 import { Index } from "../models/Index";
 import { RelationInternal } from "../models/RelationInternal";
 import IGenerationOptions from "../IGenerationOptions";
+
+type Mysql2Module = typeof import("mysql2");
+type Mysql2ConnectionOptions = Parameters<Mysql2Module["createConnection"]>[0];
 
 export default class MysqlDriver extends AbstractDriver {
     public defaultValues: DataTypeDefaults = new TypeormDriver.MysqlDriver({
@@ -24,9 +26,9 @@ export default class MysqlDriver extends AbstractDriver {
 
     public readonly standardSchema = "";
 
-    private MYSQL: typeof MYSQL;
+    private MYSQL: Mysql2Module;
 
-    private Connection: MYSQL.Connection;
+    private Connection: ReturnType<Mysql2Module["createConnection"]>;
 
     public constructor() {
         super();
@@ -469,7 +471,7 @@ export default class MysqlDriver extends AbstractDriver {
 
     public async ConnectToServer(connectionOptons: IConnectionOptions) {
         const databaseName = connectionOptons.databaseNames[0];
-        let config: MYSQL.ConnectionOptions;
+        let config: Mysql2ConnectionOptions;
         if (connectionOptons.ssl) {
             config = {
                 database: databaseName,
